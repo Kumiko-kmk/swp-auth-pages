@@ -1,0 +1,21 @@
+name: Verify public pages
+on: workflow_dispatch
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check HTTPS responses and content
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://kumiko-kmk.github.io/swp-auth-pages/'
+          for asset in index.html privacy.html style.css; do
+            route="$asset"
+            if [[ "$asset" = index.html ]]; then route=""; fi
+            curl --proto '=https' -fsS --retry 2 --max-time 12 "https://raw.githubusercontent.com/Kumiko-kmk/swp-auth-pages/$GITHUB_SHA/$asset" -o expected
+            curl --proto '=https' -fsS --retry 2 --max-time 12 "$base$route" -o public
+            cmp expected public
+            echo "$asset OK"
+          done
